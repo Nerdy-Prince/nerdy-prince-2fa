@@ -13,13 +13,13 @@ never leave it.
 
 ## Screenshots
 
-| Popup | In‑page autofill | QR / setup |
+| Popup | In‑page autofill | Page QR scan |
 |---|---|---|
-| ![popup](docs/shot-popup.png) | ![autofill](docs/shot-autofill.png) | ![qr](docs/shot-qr.png) |
+| ![popup](docs/shot-popup.png) | ![autofill](docs/shot-autofill.png) | ![scan](docs/shot-scan.png) |
 
-| Side panel | Add account | Settings |
+| Side panel | Add account | Scan from page |
 |---|---|---|
-| ![side panel](docs/shot-sidepanel.png) | ![add](docs/shot-add.png) | ![settings](docs/shot-settings.png) |
+| ![side panel](docs/shot-sidepanel.png) | ![add](docs/shot-add.png) | ![scanpage](docs/shot-scanpage.png) |
 
 ---
 
@@ -37,8 +37,8 @@ against an encrypted local vault.
 | | |
 |---|---|
 | 🔒 **AES‑256‑GCM vault** | Secrets sealed with a key derived from your master password (PBKDF2‑SHA256, 600 000 iterations). Tamper‑evident (authenticated encryption). |
-| 🔑 **Standard TOTP/HOTP** | RFC 6238 / RFC 4226 · SHA‑1, SHA‑256, SHA‑512 · 6‑ and 8‑digit codes · custom periods. Compatible with GitHub, Google, Steam, banks, everything. |
-| 📷 **Add by QR scan** | Paste a setup link, **scan the QR with your webcam** (decoded locally), type a secret, or import a **Google Authenticator export**. |
+| 🔑 **Standard TOTP/HOTP/Steam** | RFC 6238 / RFC 4226 · SHA‑1, SHA‑256, SHA‑512 · 6‑ and 8‑digit codes · custom periods · **Steam Guard** (base64 shared_secret, 5‑char codes). |
+| 📷 **Add by QR — from the page** | **Scan the QR code shown on the Chrome tab you're on** (right‑click → *Scan this page for a 2FA QR code*), scan with your webcam, upload a screenshot, paste a setup link, type a secret, or import a **Google Authenticator export**. All decoding is local. |
 | 📋 **Copy in one click** | Tap any account to copy the current code; the clipboard **auto‑clears** after a delay you choose. |
 | 🧩 **In‑page autofill** | Focus any “one‑time code” field and a small chip offers the matching account — one click fills it. Never auto‑sprays, never fires while locked. |
 | 🗂️ **Groups** | Organise accounts into groups (Work / Games / …) with a chip filter. |
@@ -61,8 +61,11 @@ against an encrypted local vault.
   to authenticate — there is no plaintext to leak.
 - **Zero network requests.** No fetch/XHR anywhere. No remote code. Strict MV3 CSP.
 - Permissions are the minimum: `storage`, `alarms`, `sidePanel`, `contextMenus`,
-  `clipboardWrite`. **No** `<all_urls>` host access beyond the autofill content script,
-  which only reads OTP‑shaped inputs you focus.
+  `clipboardWrite`, `activeTab`. **No** all‑sites host access: the autofill content
+  script only appears on http(s) pages and only reads the OTP‑shaped inputs you
+  focus; the page QR scanner only captures the **visible tab you are on** (via
+  `activeTab`, granted when you click the toolbar/shortcut), and nothing is ever
+  uploaded.
 
 > ⚠️ **No recovery by design.** If you forget the master password, the vault is
 > unrecoverable — that is what makes it safe. Keep a JSON backup somewhere offline.
@@ -83,7 +86,9 @@ Works on Chrome, Edge, Brave, and any Chromium ≥ 116 (for the side panel).
 ## Usage
 
 - **Create vault** → choose a strong master password.
-- **Add account** → `Add account` → *Paste* / *Scan QR* / *Manual*.
+- **Add account** → `Add account` → *Paste* / *Scan page* / *Camera* / *Manual*.
+  - **Scan page** reads the QR code shown on the page you're looking at
+    (also on the right‑click menu: *Scan this page for a 2FA QR code*).
 - **Get a code** → click the account card (copies), or read it inline.
 - **Right‑click** a card for details: QR re‑export, verify, recovery codes, edit.
 - **Settings** → auto‑lock, clipboard clearing, masking, backup.
@@ -97,8 +102,8 @@ Keyboard: `Alt+Shift+2` popup · `Alt+Shift+3` side panel · `/` focus search.
 ```bash
 npm install          # vendored libs: jsqr, qrcode-generator (dev-only)
 npm run vendor       # regenerate ESM wrappers in vendor/
-npm test             # 33 core unit tests (Node) — RFC vectors, crypto, vault
-npm run test:e2e     # 20 end-to-end tests in real Chromium
+npm test             # 42 core unit tests (Node) — RFC vectors, Steam, crypto, vault
+npm run test:e2e     # 26 end-to-end tests in real Chromium
 npm run icon         # regenerate icons (needs python3 + Pillow)
 ```
 

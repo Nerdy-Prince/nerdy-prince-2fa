@@ -17,7 +17,21 @@ const PAGES = {
     </form>
     <script>document.getElementById('login').addEventListener('submit',(e)=>e.preventDefault());</script>
   </body></html>`,
+  // A page that shows a 2FA QR code as an <img> (data: PNG), like a real setup page.
+  '/setup': `<!doctype html><html><head><meta charset="utf-8"><title>Setup</title></head><body>
+    <h1>Enable two-factor</h1>
+    <p>Scan this code with your authenticator:</p>
+    <img id="qr" alt="QR code" />
+    <script>
+      // The QR image is rendered by the page's own script from a data URL injected
+      // by the server via /setup-qr.png so the content script has a real <img>.
+      fetch('/setup-qr.png').then(r=>r.json()).then(d=>{ document.getElementById('qr').src=d.dataUrl; });
+    </script>
+  </body></html>`,
 };
+
+const STATE = { qrDataUrl: null };
+
 
 export function startServer(port = 8804) {
   const server = http.createServer((req, res) => {
@@ -27,11 +41,21 @@ export function startServer(port = 8804) {
       res.end('ok');
       return;
     }
+    if (url.pathname === '/setup-qr.png') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ dataUrl: STATE.qrDataUrl || '' }));
+      return;
+    }
     const page = PAGES[url.pathname] || PAGES['/'];
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(page);
   });
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ server, port })));
+}
+
+/** Set the data URL the /setup page will show as an <img>. */
+export function setSetupQR(dataUrl) {
+  STATE.qrDataUrl = dataUrl;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

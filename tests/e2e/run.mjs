@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { rmSync, mkdirSync, existsSync } from 'node:fs';
 import os from 'node:os';
-import { startServer } from './server.mjs';
+import { startServer, setSetupQR } from './server.mjs';
 import * as b32 from '../../lib/base32.js';
 import { totp } from '../../lib/totp.js';
 
@@ -160,6 +160,87 @@ async function main() {
   const chipGone = await page.$('.np2fa-chip').then((x) => !x);
   check('chip dismisses after filling', chipGone);
 
+  /* ---------------- 5b. scan a QR code shown on the page ---------------- */
+  // Render a QR for a NEW account into a data URL, hand it to the fixture page.
+  const qrUri = 'otpauth://totp/Cloudflare:prince?secret=KRSXG5CTMVRXEZLU&issuer=Cloudflare';
+  const qrDataUrl = await popup.evaluate(async (uri) => {
+    const mod = await import('./vendor/qrcode.esm.js');
+    const q = mod.default;
+    const qr = q(0, 'M');
+    qr.addData(uri);
+    qr.make();
+    const count = qr.getModuleCount();
+    const cell = 8;
+    const pad = 4;
+    const c = document.createElement('canvas');
+    c.width = c.height = (count + pad * 2) * cell;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#000';
+    for (let r = 0; r < count; r++)
+      for (let col = 0; col < count; col++) if (qr.isDark(r, col)) ctx.fillRect((col + pad) * cell, (r + pad) * cell, cell, cell);
+    return c.toDataURL('image/png');
+  }, qrUri);
+  setSetupQR(qrDataUrl);
+  await page.goto(base + '/setup');
+  await page.waitForSelector('#qr');
+  await page.waitForFunction(() => {
+    const i = document.getElementById('qr');
+    return i && i.complete && i.naturalWidth > 20;
+  });
+
+  // Ask the service worker to tell the page to open its scanner (same path the
+  // toolbar / context-menu uses).
+  const sent = await sw.evaluate(async () => {
+    const tabs = await chrome.tabs.query({});
+    for (const t of tabs) {
+      try {
+        const p = await chrome.tabs.sendMessage(t.id, { type: 'np2fa:ping' });
+        if (p && p.url && p.url.includes('/setup')) {
+          const r = await chrome.tabs.sendMessage(t.id, { type: 'np2fa:scan-page' });
+          return { ok: true, r, url: p.url };
+        }
+      } catch {
+        /* not our content script */
+      }
+    }
+    return { ok: false, error: 'no /setup tab answered the ping' };
+  });
+  check('service worker can open the page scanner', sent.ok, JSON.stringify(sent));
+
+  await page.waitForSelector('.np2fa-scan', { timeout: 6000 });
+  check('scan overlay appears on the page', await page.isVisible('.np2fa-scan'));
+  // The QR is a DOM <img>, so it should be detected without a screenshot.
+  await page.waitForSelector('.np2fa-scan .np2fa-btn.np2fa-primary', { timeout: 6000 });
+  check('page QR was detected', true);
+  await page.click('.np2fa-scan .np2fa-btn.np2fa-primary');
+  await page.waitForSelector('.np2fa-toast', { timeout: 6000 });
+  const toastText = await page.textContent('.np2fa-toast');
+  check('page QR adds an account', /Added/.test(toastText), toastText);
+
+  await popup.bringToFront();
+  const count = await popup.evaluate(async () => {
+    const { Client } = await import('./ui/common.js');
+    const c = new Client();
+    const list = await c.send('accounts.codes', {});
+    return list.map((a) => a.issuer || a.account);
+  });
+  check('vault now holds the scanned account', count.includes('Cloudflare'), JSON.stringify(count));
+
+  /* ---------------- 5c. Steam Guard import ---------------- */
+  await popup.bringToFront();
+  await popup.click('button[title="Add account"]');
+  await popup.waitForSelector('.scrim .textarea');
+  await popup.fill('.scrim .textarea', 'otpauth://totp/Steam:nerdprince?secret=cnOgv%2FKdpLoP6Nbh0GMkXkPXALQ%3D&issuer=Steam&steam=1');
+  await popup.click('.scrim button.btn-primary');
+  await popup.waitForTimeout(900);
+  const steamCard = await popup.$('.card .code-value');
+  const steamCodes = await popup.$$eval('.card .code-value', (els) => els.map((e) => e.textContent.replace(/\s/g, '')));
+  const hasSteamShape = steamCodes.some((c) => /^[A-Z0-9]{5}$/.test(c) && /[A-Z]/.test(c));
+  check('Steam Guard account generates a 5-char code', hasSteamShape, JSON.stringify(steamCodes));
+  void steamCard;
+
   /* ---------------- 6. lock / unlock ---------------- */
   await popup.click('button[title="Lock vault"]');
   await popup.waitForSelector('.hero h1', { timeout: 5000 });
@@ -180,6 +261,7 @@ async function main() {
   check('rejects a wrong password', /wrong/i.test(stillLocked), stillLocked);
 
   /* ---------------- 7. content script stays quiet when locked ---------------- */
+  await page.goto(base + '/');
   await page.bringToFront();
   await page.click('body');
   await page.click('#otp');

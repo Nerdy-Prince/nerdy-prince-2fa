@@ -96,6 +96,7 @@ export function formatCode(code, digits = 6) {
   if (!code) return '••••••';
   if (digits === 6) return `${code.slice(0, 3)} ${code.slice(3)}`;
   if (digits === 8) return `${code.slice(0, 4)} ${code.slice(4)}`;
+  if (digits === 5) return `${code.slice(0, 2)} ${code.slice(2)}`;
   return code;
 }
 

@@ -72,6 +72,9 @@ async function main() {
   await popup.click('button[title="Add account"]');
   await popup.waitForSelector('.scrim .textarea');
   await popup.screenshot({ path: join(docDir, 'shot-add.png') });
+  await popup.click('.scrim .tab:has-text("Scan page")');
+  await popup.waitForTimeout(300);
+  await popup.screenshot({ path: join(docDir, 'shot-scanpage.png') });
   await popup.click('.scrim .iconbtn');
 
   // QR reveal
@@ -100,6 +103,47 @@ async function main() {
   await page.waitForSelector('.np2fa-chip');
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(docDir, 'shot-autofill.png') });
+
+  // In-page QR scan overlay (feed a real QR into the fixture setup page)
+  const { setSetupQR } = await import('./server.mjs');
+  const qrDataUrl = await popup.evaluate(async () => {
+    const mod = await import('./vendor/qrcode.esm.js');
+    const qr = mod.default(0, 'M');
+    qr.addData('otpauth://totp/Cloudflare:prince?secret=KRSXG5CTMVRXEZLU&issuer=Cloudflare');
+    qr.make();
+    const n = qr.getModuleCount();
+    const cell = 8;
+    const pad = 4;
+    const c = document.createElement('canvas');
+    c.width = c.height = (n + pad * 2) * cell;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) g.fillRect((col + pad) * cell, (r + pad) * cell, cell, cell);
+    return c.toDataURL('image/png');
+  });
+  setSetupQR(qrDataUrl);
+  await page.goto(`http://127.0.0.1:${port}/setup`);
+  await page.waitForFunction(() => {
+    const i = document.getElementById('qr');
+    return i && i.complete && i.naturalWidth > 20;
+  });
+  await page.evaluate(() => window.postMessage({ __np2faShot: true }, '*'));
+  await page.bringToFront();
+  // Trigger the scanner via a chrome message from the extension context.
+  await sw.evaluate(async () => {
+    const tabs = await chrome.tabs.query({});
+    for (const t of tabs) {
+      try {
+        const p = await chrome.tabs.sendMessage(t.id, { type: 'np2fa:ping' });
+        if (p && p.url && p.url.includes('/setup')) return chrome.tabs.sendMessage(t.id, { type: 'np2fa:scan-page' });
+      } catch {}
+    }
+  });
+  await page.waitForSelector('.np2fa-scan', { timeout: 8000 });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(docDir, 'shot-scan.png') });
 
   // Side panel
   const panel = await ctx.newPage();

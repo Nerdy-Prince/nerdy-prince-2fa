@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Nerdy Prince 2FA — Authenticator",
   "short_name": "NP 2FA",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A private, zero-knowledge encrypted 2FA authenticator for Nerdy Prince. TOTP/HOTP, QR scanning, encrypted vault, side-panel access.",
   "author": "Nerdy Prince",
   "minimum_chrome_version": "116",
@@ -44,12 +44,12 @@
       "description": "Open the Nerdy Prince 2FA side panel"
     }
   },
-  "permissions": ["storage", "unlimitedStorage", "alarms", "sidePanel", "contextMenus", "clipboardWrite"],
+  "permissions": ["storage", "unlimitedStorage", "alarms", "sidePanel", "contextMenus", "clipboardWrite", "activeTab"],
   "host_permissions": [],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["content.js"],
+      "js": ["vendor/jsqr.umd.js", "content.js"],
       "css": ["ui/content.css"],
       "run_at": "document_idle",
       "all_frames": false

@@ -5,6 +5,7 @@ import { hotp, totp, verify } from '../lib/totp.js';
 import * as U from '../lib/uri.js';
 import * as C from '../lib/crypto.js';
 import * as store from '../lib/store.js';
+import { steamCode, STEAM_ALPHABET } from '../lib/steam.js';
 import { Vault } from '../lib/vault.js';
 
 let passed = 0;
@@ -177,6 +178,47 @@ await test('password strength guidance', () => {
   assert.equal(C.passwordStrength('Correct-Horse-Battery-Staple-42!').score, 4);
 });
 
+console.log('\nSteam Guard');
+const STEAM_SECRET = 'cnOgv/KdpLoP6Nbh0GMkXkPXALQ=';
+await test('steam code shape + alphabet', async () => {
+  const r = await steamCode(STEAM_SECRET, { timestamp: 1700000000000 });
+  assert.equal(r.code.length, 5);
+  for (const ch of r.code) assert.ok(STEAM_ALPHABET.includes(ch), `bad char ${ch}`);
+  assert.equal(r.period, 30);
+});
+await test('steam code is deterministic & time-stepped', async () => {
+  const a = await steamCode(STEAM_SECRET, { timestamp: 1700000000000 });
+  const b = await steamCode(STEAM_SECRET, { timestamp: 1700000000000 });
+  const c = await steamCode(STEAM_SECRET, { timestamp: 1700000030000 });
+  assert.equal(a.code, b.code);
+  assert.notEqual(a.code, c.code);
+});
+await test('coarse byte-swap would change output (sanity)', async () => {
+  const a = await steamCode(STEAM_SECRET, { timestamp: 1700000000000 });
+  const b = await steamCode('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', { timestamp: 1700000000000 });
+  assert.notEqual(a.code, b.code);
+});
+await test('steam otpauth URI parses to a steam account', () => {
+  const [a] = U.parseAny(`otpauth://totp/Steam:nerdprince?secret=${encodeURIComponent(STEAM_SECRET)}&issuer=Steam`);
+  assert.equal(a.type, 'steam');
+  assert.equal(a.issuer, 'Steam');
+  assert.equal(a.secret, STEAM_SECRET);
+});
+
+console.log('\nimport diagnostics');
+await test('plain web link gives a helpful error', () => {
+  assert.throws(() => U.parseAny('https://example.com/x'), /not a 2FA setup link/);
+});
+await test('a 6-digit code is rejected with a hint', () => {
+  assert.throws(() => U.parseAny('123456'), /one-time code/);
+});
+await test('truncated migration export explains itself', () => {
+  assert.throws(() => U.parseAny('otpauth-migration://offline'), /truncated|no data/);
+});
+await test('base64 secret only accepted via the steam path', () => {
+  assert.throws(() => U.parseOtpauth('otpauth://totp/X?secret=MTIzNDU2Nzg5MA=='), /base32/);
+});
+
 console.log('\nvault lifecycle');
 const mkStore = () => store.createStore(store.memoryBackend());
 await test('create + persist + unlock', async () => {
@@ -295,6 +337,23 @@ await test('uriFor re-exports a valid otpauth URI', async () => {
   assert.equal(back.secret, 'JBSWY3DPEHPK3PXP');
   assert.equal(back.issuer, 'GitHub');
   assert.equal(back.account, 'me@x.com');
+});
+await test('steam account round-trips through the vault', async () => {
+  const s = mkStore();
+  const v = new Vault({ store: s });
+  await v.create('pw-12345678');
+  const [acc] = await v.add({ type: 'steam', issuer: 'Steam', account: 'me', secret: STEAM_SECRET });
+  assert.equal(v.find(acc.id).type, 'steam');
+  assert.equal(v.find(acc.id).digits, 5);
+  const r = await v.code(acc.id, 1700000000000);
+  assert.equal(r.code.length, 5);
+  assert.equal(await v.verify(acc.id, r.code, 1700000000000), true);
+  const uri = v.uriFor(acc.id);
+  const back = U.parseOtpauth(uri);
+  assert.equal(back.type, 'steam');
+  const norm = (x) => x.replace(/=+$/, '').toUpperCase();
+  assert.equal(norm(back.secret), norm(STEAM_SECRET));
+  assert.ok(uri.includes('steam=1'));
 });
 
 console.log(`\n${passed} passed, ${failed} failed\n`);

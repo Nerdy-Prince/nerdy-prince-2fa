@@ -193,6 +193,26 @@ async function handle(msg, sender = {}) {
     }
 
     /* ---- page helpers ---- */
+    case 'captureTab': {
+      // Used by the content-script QR scanner. Requires activeTab (granted when
+      // the user opens our popup / uses our context menu), so it only ever
+      // captures a tab the user is actively working in.
+      let tab = sender && sender.tab;
+      if (!tab) {
+        const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+        tab = active;
+      }
+      if (!tab || tab.windowId == null) throw new Error('no active tab to capture');
+      const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+      return { dataUrl };
+    }
+    case 'page.addDecoded': {
+      requireUnlock();
+      const parsed = Vault.parseImport(msg.input);
+      const created = await vault.add(parsed);
+      broadcast('accounts', { added: created.length });
+      return { ok: true, added: created.length, first: created[0] ? created[0].issuer || created[0].account : null };
+    }
     case 'page.matchCandidates': {
       // Content script asks: which accounts look like they belong to this page?
       if (!vault.isUnlocked) return { locked: true, candidates: [] };
@@ -284,6 +304,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 // Context menu: add a selected otpauth:// URI or base32 secret.
 const MENU_ID = 'np2fa-add-selection';
+const MENU_SCAN = 'np2fa-scan-page';
 function buildMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create(
@@ -291,6 +312,14 @@ function buildMenus() {
         id: MENU_ID,
         title: 'Add “%s” to Nerdy Prince 2FA',
         contexts: ['selection'],
+      },
+      () => void chrome.runtime.lastError
+    );
+    chrome.contextMenus.create(
+      {
+        id: MENU_SCAN,
+        title: 'Scan this page for a 2FA QR code',
+        contexts: ['page', 'image', 'selection'],
       },
       () => void chrome.runtime.lastError
     );
@@ -310,7 +339,7 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 chrome.runtime.onStartup.addListener(buildMenus);
 
-chrome.contextMenus.onClicked.addListener(async (info) => {
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === MENU_ID && info.selectionText) {
     try {
       if (!vault.isUnlocked) {
@@ -324,9 +353,17 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
     } catch (e) {
       // silently ignore unparseable selections
     }
+  } else if (info.menuItemId === MENU_SCAN && tab && tab.id != null) {
+    // Ask the page to show its in-page scanner overlay.
+    try {
+      await chrome.tabs.sendMessage(tab.id, { type: 'np2fa:scan-page' });
+    } catch {
+      // No content script (chrome:// page, PDF, etc.) — fall back to the popup.
+      await chrome.action.openPopup?.();
+    }
   } else if (info.menuItemId === 'np2fa-open') {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab && chrome.sidePanel?.open) await chrome.sidePanel.open({ tabId: tab.id });
+    const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (active && chrome.sidePanel?.open) await chrome.sidePanel.open({ tabId: active.id });
   }
 });
 

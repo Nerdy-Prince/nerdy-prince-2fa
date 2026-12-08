@@ -109,8 +109,24 @@ export class App {
     }, 1000);
   }
 
-  /* ------------------------------ rendering ------------------------------ */
+  /** One-tap: open the in-page scanner on the active tab, or a fallback grab. */
+  async scanPageQuick() {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab || tab.id == null) throw new Error('no active tab');
+      await chrome.tabs.sendMessage(tab.id, { type: 'np2fa:scan-page' });
+      toast('Scanner opened on the page', 'ok');
+      window.close?.();
+    } catch (e) {
+      this.openAddScanPage();
+    }
+  }
 
+  openAddScanPage() {
+    const m = this.modal('Scan a QR on this page', this.scanPagePane(() => m.close()));
+  }
+
+  /* ------------------------------ rendering ------------------------------ */
   render() {
     const root = this.root;
     clear(root);
@@ -145,6 +161,7 @@ export class App {
     if (this.view === 'main') {
       bar.append(
         el('button', { class: 'iconbtn', title: 'Add account', onclick: () => this.openAdd(), html: ICONS.plus }),
+        el('button', { class: 'iconbtn', title: 'Scan a QR on the current page', onclick: () => this.scanPageQuick(), html: ICONS.qr }),
         el('button', {
           class: 'iconbtn',
           title: this.maskAll ? 'Reveal codes' : 'Hide codes',
@@ -445,18 +462,121 @@ export class App {
       [...tabs.children].forEach((c) => c.classList.toggle('active', c.dataset.k === key));
       clear(pane);
       if (key === 'paste') pane.append(this.pastePane());
+      else if (key === 'page') pane.append(this.scanPagePane(() => m.close()));
       else if (key === 'scan') pane.append(this.scanPane(() => m.close()));
       else pane.append(this.manualPane(() => m.close()));
     };
     for (const [k, label] of [
       ['paste', 'Paste'],
-      ['scan', 'Scan QR'],
+      ['page', 'Scan page'],
+      ['scan', 'Camera'],
       ['manual', 'Manual'],
     ]) {
       tabs.append(el('button', { class: 'tab', 'data-k': k, text: label, onclick: () => setTab(k) }));
     }
     const m = this.modal('Add account', el('div', {}, [tabs, pane]));
     setTab('paste');
+  }
+
+  /** Scan the QR code that is visible in the current Chrome tab (not the webcam). */
+  scanPagePane(onDone) {
+    const box = el('div');
+    const start = el('button', { class: 'btn btn-primary btn-block', text: 'Scan the QR on this page' });
+    const status = el('div', { class: 'hint' });
+    const grab = el('button', { class: 'btn btn-block', text: 'Grab QR visible in this Chrome window', style: 'display:none' });
+    const file = el('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+
+    start.addEventListener('click', async () => {
+      status.textContent = '';
+      try {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (!tab || tab.id == null) throw new Error('no active tab');
+        // Open our popup work in the page: ask the content script to show its overlay.
+        await chrome.tabs.sendMessage(tab.id, { type: 'np2fa:scan-page' });
+        status.textContent = 'A scanner opened on the page — point it at the QR and choose “Add to vault”. You can close this panel.';
+        toast('Scanner opened on the page', 'ok');
+      } catch (e) {
+        // No content script (chrome:// / PDF / restricted page): offer a manual grab.
+        status.textContent = 'This page cannot host the scanner (it may be a browser settings page or a PDF). Use “Grab QR” below: show the QR on screen, then click it.';
+        grab.style.display = '';
+      }
+    });
+
+    grab.addEventListener('click', async () => {
+      try {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+        const text = await this.decodeImageFromDataUrl(dataUrl);
+        if (!text) return (status.textContent = 'No QR code found in the visible area. Make sure the whole code is on screen and try again.');
+        await this.client.send('accounts.add', { input: text, group: 'Default' });
+        toast('Added to your vault', 'ok');
+        onDone();
+        document.querySelector('.scrim')?.remove();
+        await this.refreshAccounts();
+        this.render();
+      } catch (e) {
+        status.textContent = e.message;
+      }
+    });
+
+    const fileBtn = el('button', { class: 'btn btn-block', text: 'Upload a QR image' });
+    fileBtn.addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      const f = file.files[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      try {
+        const text = await this.decodeImageFromDataUrl(url);
+        if (!text) throw new Error('No QR code found in that image.');
+        await this.client.send('accounts.add', { input: text, group: 'Default' });
+        toast('Added to your vault', 'ok');
+        onDone();
+        document.querySelector('.scrim')?.remove();
+        await this.refreshAccounts();
+        this.render();
+      } catch (e) {
+        status.textContent = e.message;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    });
+
+    box.append(
+      el('div', { class: 'hint', style: 'margin-bottom:10px' }, [
+        el('span', { text: 'Reads the QR code shown on the page you are looking at — decoded locally in your browser, nothing is uploaded.' }),
+      ]),
+      start,
+      status,
+      el('div', { class: 'divider' }),
+      grab,
+      fileBtn,
+      file
+    );
+    return box;
+  }
+
+  /** Decode a QR from an image URL using the offscreen-free decoder. */
+  async decodeImageFromDataUrl(dataUrl) {
+    const jsQR = (await import('../vendor/jsqr-esm.js')).default;
+    const img = await new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error('image failed to load'));
+      im.src = dataUrl;
+    });
+    const side = 720;
+    const inner = Math.round(side * 0.84);
+    const scale = inner / Math.max(img.naturalWidth, img.naturalHeight);
+    const c = document.createElement('canvas');
+    c.width = side;
+    c.height = side;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, side, side);
+    ctx.drawImage(img, (side - img.naturalWidth * scale) / 2, (side - img.naturalHeight * scale) / 2, img.naturalWidth * scale, img.naturalHeight * scale);
+    const d = ctx.getImageData(0, 0, side, side);
+    const r = jsQR(d.data, side, side, { inversionAttempts: 'attemptBoth' });
+    return r && r.data ? r.data : null;
   }
 
   pastePane() {

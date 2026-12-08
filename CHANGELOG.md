@@ -4,6 +4,25 @@ All notable changes to **Nerdy Prince 2FA** are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-08
+
+### Added
+- **Scan the QR code from the current Chrome tab** — right‑click → *Scan this page
+  for a 2FA QR code*, the toolbar scan button, or the *Scan page* tab in Add
+  account. Reads the page's own `<img>`/`<canvas>` or the visible screen, decoded
+  locally (jsQR). Also: **upload a QR image** and a **webcam Camera** tab.
+- **Steam Guard** support: base64 `shared_secret`, 5‑character codes
+  (`otpauth://…?steam=1` or a Steam setup link).
+- Clear, specific errors when a pasted value can't be read (web link, OTP code,
+  truncated Google Authenticator export, invalid base32).
+
+### Changed
+- `activeTab` permission added for page QR capture (visible tab only, on demand).
+
+### Security
+- Vault format unchanged → existing vaults open with the same master password.
+- Fixed extension id unchanged; still zero network requests.
+
 ## [1.0.0] — 2026-12-08
 
 First public release — a private, zero-knowledge 2FA authenticator.
