@@ -6,3 +6,5 @@ dist/
 *.zip
 *.crx
 *.pem
+
+dist/
