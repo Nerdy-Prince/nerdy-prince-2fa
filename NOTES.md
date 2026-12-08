@@ -32,10 +32,24 @@ their own `id` (account ids) and previously clobbered the correlation id, which 
 - WebCrypto `subtle` works in the SW, extension pages, and Node ≥ 20 (tests).
 
 ## Tests
-- `node tests/core.test.js` → 33 unit (RFC 4226/6238 vectors, crypto, vault lifecycle).
-- `node tests/e2e/run.mjs` → 20 in real Chromium (vault create/unlock/lock, add,
-  copy, QR render **+ decode round-trip**, autofill chip fill, lock gating, no-leak).
+- `node tests/core.test.js` → 42 unit (RFC 4226/6238 vectors, Steam Guard, crypto, vault).
+- `node tests/e2e/run.mjs` → 26 in real Chromium (vault create/unlock/lock, add,
+  copy, QR render **+ decode round-trip**, autofill chip fill, **scan QR from a
+  page**, Steam import, lock gating, no-leak).
 - `node tests/e2e/shots.mjs` → screenshots into `docs/`.
+
+## Page QR scanning (v1.1.0)
+- `content.js` (classic script) + `vendor/jsqr.umd.js` (listed first in the manifest)
+  provide the in-page scanner: it decodes the page's own `<img>`/`<canvas>` first,
+  then the visible tab via `chrome.tabs.captureVisibleTab` (needs `activeTab`).
+- Trigger paths: context menu *Scan this page for a 2FA QR code*, the toolbar scan
+  button, the popup *Add → Scan page* tab. Content script also answers
+  `np2fa:ping` with its own `location.href` (the SW can't read tab URLs without the
+  `tabs` permission — we deliberately don't request it).
+- Chunking gotcha: MV3 cannot grant `tabs`/`scripting` implicitly; we use only
+  `activeTab` and never request all-sites access.
+
+## Browsers
 - Browsers: CFT at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`.
   Chrome ≥137 ignores `--load-extension`; use CFT/Chromium.
 

@@ -22,5 +22,7 @@ writeFileSync(
   join(root, 'vendor/jsqr-esm.js'),
   `// Auto-generated ESM wrapper — see tools/build-vendor.mjs\n${jsSrc}\nexport default self.jsQR;\n`
 );
+// jsQR -> vendor/jsqr.umd.js (classic script for the content script, sets global)
+writeFileSync(join(root, 'vendor/jsqr.umd.js'), jsSrc);
 
 console.log('vendor wrappers regenerated');
