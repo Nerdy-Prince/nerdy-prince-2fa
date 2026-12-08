@@ -25,10 +25,10 @@ const chromePath = [
 ].filter(Boolean).find((p) => existsSync(p));
 
 const DEMO = [
-  ['otpauth://totp/GitHub:nerd.prince?secret=JBSWY3DPEHPK3PXP&issuer=GitHub', 'Work'],
-  ['otpauth://totp/Google:nerdprince%40gmail.com?secret=KRSXG5CTMVRXEZLU&issuer=Google', 'Work'],
-  ['otpauth://totp/Steam:nerdyprince?secret=MFRGGZDFMZTWQ2LK&issuer=Steam', 'Games'],
-  ['otpauth://totp/Discord:nerd%231337?secret=NBSWY3DPEHPK3PXP&issuer=Discord&digits=8', 'Games'],
+  ['otpauth://totp/GitHub:demo.user?secret=JBSWY3DPEHPK3PXP&issuer=GitHub', 'Work'],
+  ['otpauth://totp/Google:demo.user%40example.com?secret=KRSXG5CTMVRXEZLU&issuer=Google', 'Work'],
+  ['otpauth://totp/Steam:demo.user?secret=MFRGGZDFMZTWQ2LK&issuer=Steam', 'Games'],
+  ['otpauth://totp/Discord:demo%231337?secret=NBSWY3DPEHPK3PXP&issuer=Discord&digits=8', 'Games'],
 ];
 
 async function main() {
@@ -109,7 +109,7 @@ async function main() {
   const qrDataUrl = await popup.evaluate(async () => {
     const mod = await import('./vendor/qrcode.esm.js');
     const qr = mod.default(0, 'M');
-    qr.addData('otpauth://totp/Cloudflare:prince?secret=KRSXG5CTMVRXEZLU&issuer=Cloudflare');
+    qr.addData('otpauth://totp/Cloudflare:demo.user?secret=KRSXG5CTMVRXEZLU&issuer=Cloudflare');
     qr.make();
     const n = qr.getModuleCount();
     const cell = 8;

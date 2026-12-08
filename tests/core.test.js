@@ -199,7 +199,7 @@ await test('coarse byte-swap would change output (sanity)', async () => {
   assert.notEqual(a.code, b.code);
 });
 await test('steam otpauth URI parses to a steam account', () => {
-  const [a] = U.parseAny(`otpauth://totp/Steam:nerdprince?secret=${encodeURIComponent(STEAM_SECRET)}&issuer=Steam`);
+  const [a] = U.parseAny(`otpauth://totp/Steam:demo.user?secret=${encodeURIComponent(STEAM_SECRET)}&issuer=Steam`);
   assert.equal(a.type, 'steam');
   assert.equal(a.issuer, 'Steam');
   assert.equal(a.secret, STEAM_SECRET);

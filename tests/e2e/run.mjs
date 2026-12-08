@@ -94,7 +94,7 @@ async function main() {
   /* ---------------- 2. add account via paste ---------------- */
   await popup.click('button:has-text("Add account")');
   await popup.waitForSelector('.scrim .textarea');
-  await popup.fill('.scrim .textarea', `otpauth://totp/GitHub:nerdprince?secret=${SECRET}&issuer=GitHub`);
+  await popup.fill('.scrim .textarea', `otpauth://totp/GitHub:demo.user?secret=${SECRET}&issuer=GitHub`);
   await popup.click('.scrim button.btn-primary');
   await popup.waitForSelector('.card', { timeout: 15000 });
 
@@ -162,7 +162,7 @@ async function main() {
 
   /* ---------------- 5b. scan a QR code shown on the page ---------------- */
   // Render a QR for a NEW account into a data URL, hand it to the fixture page.
-  const qrUri = 'otpauth://totp/Cloudflare:prince?secret=KRSXG5CTMVRXEZLU&issuer=Cloudflare';
+  const qrUri = 'otpauth://totp/Cloudflare:demo.user?secret=KRSXG5CTMVRXEZLU&issuer=Cloudflare';
   const qrDataUrl = await popup.evaluate(async (uri) => {
     const mod = await import('./vendor/qrcode.esm.js');
     const q = mod.default;
@@ -232,7 +232,7 @@ async function main() {
   await popup.bringToFront();
   await popup.click('button[title="Add account"]');
   await popup.waitForSelector('.scrim .textarea');
-  await popup.fill('.scrim .textarea', 'otpauth://totp/Steam:nerdprince?secret=cnOgv%2FKdpLoP6Nbh0GMkXkPXALQ%3D&issuer=Steam&steam=1');
+  await popup.fill('.scrim .textarea', 'otpauth://totp/Steam:demo.user?secret=cnOgv%2FKdpLoP6Nbh0GMkXkPXALQ%3D&issuer=Steam&steam=1');
   await popup.click('.scrim button.btn-primary');
   await popup.waitForTimeout(900);
   const steamCard = await popup.$('.card .code-value');

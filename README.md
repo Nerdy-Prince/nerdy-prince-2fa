@@ -125,3 +125,17 @@ content.js     in-page OTP chip (isolated world)
 ## License
 
 MIT © Nerdy Prince — [GitHub](https://github.com/Nerdy-Prince) · [X @Nerdy_Prince1](https://x.com/Nerdy_Prince1)
+
+---
+
+<!-- np-star -->
+## ⭐ Like this project?
+
+If this project was useful to you, please consider leaving a **⭐ star** on GitHub.
+It costs you nothing, but it helps the project get discovered by others who need it —
+and it's a big motivation for me to keep improving it.
+
+- ⭐ **Star on GitHub:** [https://github.com/Nerdy-Prince/nerdy-prince-2fa](https://github.com/Nerdy-Prince/nerdy-prince-2fa)
+- 🐦 **Follow on X:** [@Nerdy_Prince1](https://x.com/Nerdy_Prince1)
+- 💻 **More of my projects:** [github.com/Nerdy-Prince](https://github.com/Nerdy-Prince)
+
