@@ -6,6 +6,7 @@
   "description": "A private, zero-knowledge encrypted 2FA authenticator for Nerdy Prince. TOTP/HOTP, QR scanning, encrypted vault, side-panel access.",
   "author": "Nerdy Prince",
   "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAozbBPQj4ix4Hf48/EzgWQu+TAPfypvJXhJiCKVv1Qri2+QezLiNjl0/VpwSa4LHEfRYh9I7b7rWpgsFi2/uJ7AKEFndTwuIgC5B1xfeblxUdpggTeEtzjPksE9BqQFJ6vRUARfO6c9LQsaaTPIkBZFjG/0HULUq+7M/mbE7y+4EwxJ6iWBXDkdzCeq4/J5HOAJsVH49HkRmjl/LpaiRF7DJeXsM42Ci/1nhoDRNHHfZ+ADgRiDZJ63VKAi1TWXVKPS06oedS8K1Ag2dTMvWe6ytidEigF4SqGVv2FHXx6r8pGy0rJbs+bSaCO029MWt+jZ9ynnJBX/ItGbN2EgFIPwIDAQAB",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",

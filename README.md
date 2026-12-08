@@ -11,6 +11,18 @@ never leave it.
 
 ---
 
+## Screenshots
+
+| Popup | In‑page autofill | QR / setup |
+|---|---|---|
+| ![popup](docs/shot-popup.png) | ![autofill](docs/shot-autofill.png) | ![qr](docs/shot-qr.png) |
+
+| Side panel | Add account | Settings |
+|---|---|---|
+| ![side panel](docs/shot-sidepanel.png) | ![add](docs/shot-add.png) | ![settings](docs/shot-settings.png) |
+
+---
+
 ## Why this exists
 
 Google Authenticator copies your secrets into Google's cloud. Many "free" OTP apps

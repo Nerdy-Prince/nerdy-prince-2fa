@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install deps
+        run: npm ci || npm install
+      - name: Regenerate vendor wrappers
+        run: npm run vendor
+      - name: Core unit tests (RFC vectors, crypto, vault)
+        run: npm test
+      - name: Manifest validation
+        run: node -e "const m=require('./manifest.json'); if(m.manifest_version!==3) process.exit(1); console.log('manifest ok', m.version)"
+      - name: Package the extension
+        run: bash scripts/install.sh package
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nerdy-prince-2fa
+          path: dist/*.zip

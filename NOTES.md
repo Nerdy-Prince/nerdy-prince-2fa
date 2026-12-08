@@ -39,10 +39,20 @@ their own `id` (account ids) and previously clobbered the correlation id, which 
 - Browsers: CFT at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`.
   Chrome ≥137 ignores `--load-extension`; use CFT/Chromium.
 
+## Packaging & install
+- `manifest.json` carries a fixed RSA `key` → stable extension id
+  **`bkpblmkodebempghccgllmjjgkgpmjfb`** (verified by launching with the key present).
+- `scripts/install.sh link|package|pin|shortcut`:
+  - `shortcut` installs a desktop launcher that opens the popup directly in a
+    dedicated dev profile (`~/.config/nerdy-prince-2fa-dev`), leaving the user's
+    main Chrome/profile untouched.
+- `dist/nerdy-prince-2fa-v1.0.0.zip` is the self-contained unpacked-extension bundle
+  (verified: every manifest-referenced file is present).
+
 ## Release flow
 1. Bump `package.json` + `manifest.json` version.
-2. Add a `CHANGELOG.md` entry.
-3. Commit, tag `vX`, push, `gh release create`.
+2. Add a `CHANGELOG.md` entry + `docs/RELEASE_NOTES_vX.md`.
+3. Commit, tag `vX`, push, `gh release create vX dist/<zip> --notes-file …`.
 
 ## Roadmap ideas (not done)
 - Argon2id KDF once a wasm/lib is vendored (currently PBKDF2 only).
