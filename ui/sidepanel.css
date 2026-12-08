@@ -1,0 +1,16 @@
+/* Side panel: fluid width, fills the panel height. */
+html,
+body,
+#root {
+  height: 100%;
+}
+.app {
+  height: 100%;
+}
+.content {
+  flex: 1;
+  height: auto;
+}
+body {
+  min-width: 280px;
+}

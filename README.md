@@ -1,0 +1,110 @@
+# Nerdy Prince 2FA 🔐
+
+A **private, zero‑knowledge two‑factor authenticator** built by and for Nerdy Prince.
+No cloud. No accounts. No telemetry. Your secrets are sealed on your own device and
+never leave it.
+
+> Built as a Chrome/Edge (Manifest V3) extension with a **side panel**, a **popup**,
+> an **in‑page autofill chip**, and a full **settings/backup** page.
+
+[![tests](https://img.shields.io/badge/tests-33%2B20-brightgreen)]() [![license](https://img.shields.io/badge/license-MIT-blue)]() [![mv3](https://img.shields.io/badge/Manifest-V3-37f0b0)]()
+
+---
+
+## Why this exists
+
+Google Authenticator copies your secrets into Google's cloud. Many "free" OTP apps
+upload your vault, ship trackers, or phone home. Nerdy Prince 2FA does none of that:
+the code that generates your codes runs **entirely inside your browser**, offline,
+against an encrypted local vault.
+
+---
+
+## Features
+
+| | |
+|---|---|
+| 🔒 **AES‑256‑GCM vault** | Secrets sealed with a key derived from your master password (PBKDF2‑SHA256, 600 000 iterations). Tamper‑evident (authenticated encryption). |
+| 🔑 **Standard TOTP/HOTP** | RFC 6238 / RFC 4226 · SHA‑1, SHA‑256, SHA‑512 · 6‑ and 8‑digit codes · custom periods. Compatible with GitHub, Google, Steam, banks, everything. |
+| 📷 **Add by QR scan** | Paste a setup link, **scan the QR with your webcam** (decoded locally), type a secret, or import a **Google Authenticator export**. |
+| 📋 **Copy in one click** | Tap any account to copy the current code; the clipboard **auto‑clears** after a delay you choose. |
+| 🧩 **In‑page autofill** | Focus any “one‑time code” field and a small chip offers the matching account — one click fills it. Never auto‑sprays, never fires while locked. |
+| 🗂️ **Groups** | Organise accounts into groups (Work / Games / …) with a chip filter. |
+| 🌗 **Side panel & popup** | Open the full list from the side panel for easy access from any tab, or the compact popup. |
+| 🛡️ **Lock that sticks** | Auto‑lock on inactivity (configurable), lock‑on‑demand, and **codes never written to disk in the clear**. |
+| 🗒️ **Backup & restore** | Export a JSON backup (password‑gated), import & merge. |
+| 🎯 **Recovery codes** | Generate one‑time emergency codes per account. |
+| 🧮 **Verify a code** | Check whether a code is valid right now, for any account. |
+| 👁️ **Mask codes** | Optional shoulder‑surfing protection — hide codes until you hover/copy. |
+| 🧭 **Context menu & shortcuts** | Add a selected secret from any page’s right‑click menu; `Alt+Shift+2` opens the panel. |
+
+---
+
+## Security model (the honest version)
+
+- The master password is **never stored**. Only a random salt + iteration count are kept.
+- Derived key lives **only in the service worker's memory** for an unlocked session.
+  The worker tears down naturally and re‑locks on idle.
+- The vault blob on disk is `{iv, ct}` of AES‑256‑GCM. A wrong password simply fails
+  to authenticate — there is no plaintext to leak.
+- **Zero network requests.** No fetch/XHR anywhere. No remote code. Strict MV3 CSP.
+- Permissions are the minimum: `storage`, `alarms`, `sidePanel`, `contextMenus`,
+  `clipboardWrite`. **No** `<all_urls>` host access beyond the autofill content script,
+  which only reads OTP‑shaped inputs you focus.
+
+> ⚠️ **No recovery by design.** If you forget the master password, the vault is
+> unrecoverable — that is what makes it safe. Keep a JSON backup somewhere offline.
+
+---
+
+## Install (developer / unpacked)
+
+1. Download or clone this repo.
+2. Open `chrome://extensions` → enable **Developer mode**.
+3. **Load unpacked** → select this folder.
+4. Pin the **NP** icon. That's it — no build step, no bundler.
+
+Works on Chrome, Edge, Brave, and any Chromium ≥ 116 (for the side panel).
+
+---
+
+## Usage
+
+- **Create vault** → choose a strong master password.
+- **Add account** → `Add account` → *Paste* / *Scan QR* / *Manual*.
+- **Get a code** → click the account card (copies), or read it inline.
+- **Right‑click** a card for details: QR re‑export, verify, recovery codes, edit.
+- **Settings** → auto‑lock, clipboard clearing, masking, backup.
+
+Keyboard: `Alt+Shift+2` popup · `Alt+Shift+3` side panel · `/` focus search.
+
+---
+
+## Development
+
+```bash
+npm install          # vendored libs: jsqr, qrcode-generator (dev-only)
+npm run vendor       # regenerate ESM wrappers in vendor/
+npm test             # 33 core unit tests (Node) — RFC vectors, crypto, vault
+npm run test:e2e     # 20 end-to-end tests in real Chromium
+npm run icon         # regenerate icons (needs python3 + Pillow)
+```
+
+Tests use the real extension loaded into Chromium via Playwright
+(`~/.cache/ms-playwright/chromium-1255/...`). Set `CHROME_PATH` to override.
+
+```
+lib/        pure logic: base32, totp, uri, crypto, store, vault
+ui/         app shell, theme, qr, scan, autofill client, options
+vendor/     pinned third-party decoders (jsQR, qrcode-generator) — no CDN
+tests/      core.test.js + e2e/ (chromium harness, fixtures, screenshots)
+tools/      icon generator, vendor wrapper builder
+background.js  service worker: vault + KMS + autofill host
+content.js     in-page OTP chip (isolated world)
+```
+
+---
+
+## License
+
+MIT © Nerdy Prince — [GitHub](https://github.com/Nerdy-Prince) · [X @Nerdy_Prince1](https://x.com/Nerdy_Prince1)

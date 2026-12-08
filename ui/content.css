@@ -1,0 +1,104 @@
+/* Nerdy Prince 2FA — in-page chip styling (injected into host pages).
+   Deliberately namespaced with .np2fa- to avoid clashing with the page. */
+
+.np2fa-chip {
+  width: 248px;
+  background: #0c1119;
+  color: #e8eef7;
+  border: 1px solid #1e2937;
+  border-radius: 12px;
+  box-shadow: 0 16px 44px -16px rgba(0, 0, 0, 0.9);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow: hidden;
+  animation: np2fa-in 0.14s ease;
+  isolation: isolate;
+}
+@keyframes np2fa-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.np2fa-chip-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border-bottom: 1px solid #182231;
+  background: linear-gradient(180deg, rgba(55, 240, 176, 0.06), transparent);
+}
+.np2fa-chip-head b {
+  font-size: 12px;
+  font-weight: 650;
+  flex: 1;
+  letter-spacing: 0.2px;
+}
+.np2fa-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #37f0b0;
+  box-shadow: 0 0 8px #37f0b0;
+}
+.np2fa-x {
+  background: none;
+  border: none;
+  color: #5c6b80;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.np2fa-x:hover {
+  color: #e8eef7;
+}
+.np2fa-list {
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.np2fa-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  padding: 8px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.np2fa-row:hover {
+  background: #151d2b;
+}
+.np2fa-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.np2fa-meta b {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.np2fa-meta small {
+  font-size: 11px;
+  color: #93a1b5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.np2fa-fill {
+  font-size: 11px;
+  color: #37f0b0;
+  flex: none;
+  font-weight: 600;
+}

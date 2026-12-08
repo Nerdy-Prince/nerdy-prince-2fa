@@ -1,0 +1,18 @@
+/* Popup-specific sizing. The popup is fixed at the largest comfortable size. */
+html,
+body {
+  width: 372px;
+  max-height: 580px;
+}
+body {
+  overflow: hidden;
+}
+#root {
+  height: 100%;
+}
+.app {
+  height: 580px;
+}
+.content {
+  height: calc(100% - 52px);
+}

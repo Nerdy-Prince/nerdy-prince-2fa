@@ -1,0 +1,21 @@
+{
+  "name": "nerdy-prince-2fa",
+  "version": "1.0.0",
+  "description": "Nerdy Prince 2FA — a private, encrypted authenticator & 2FA toolkit (Chrome/Edge MV3 extension + side panel).",
+  "type": "module",
+  "private": true,
+  "author": "Nerdy Prince <https://github.com/Nerdy-Prince>",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/core.test.js",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "icon": "python3 tools/make-icons.py",
+    "vendor": "node tools/build-vendor.mjs"
+  },
+  "keywords": ["2fa", "totp", "authenticator", "otp", "security", "chrome-extension", "mv3"],
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.49.1",
+    "qrcode-generator": "^1.4.4"
+  }
+}
