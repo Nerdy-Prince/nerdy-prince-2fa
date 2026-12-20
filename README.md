@@ -7,7 +7,7 @@ never leave it.
 > Built as a Chrome/Edge (Manifest V3) extension with a **side panel**, a **popup**,
 > an **in‑page autofill chip**, and a full **settings/backup** page.
 
-[![tests](https://img.shields.io/badge/tests-33%2B20-brightgreen)]() [![license](https://img.shields.io/badge/license-MIT-blue)]() [![mv3](https://img.shields.io/badge/Manifest-V3-37f0b0)]()
+[![tests](https://img.shields.io/badge/tests-33%2B20-brightgreen)]() [![license](https://img.shields.io/badge/license-MITNC-1.0-blue)]() [![mv3](https://img.shields.io/badge/Manifest-V3-37f0b0)]()
 
 ---
 
@@ -123,6 +123,10 @@ content.js     in-page OTP chip (isolated world)
 ---
 
 ## License
+
+> [!NOTE]
+> This project is now licensed under the **MIT + NO CLAUDE License (MITNC-1.0)** — MIT for everyone, except Anthropic/Claude. See [LICENSE](LICENSE). Versions released before 2026-12-20 remain MIT; see [LICENSE-MIT-PREVIOUS.txt](LICENSE-MIT-PREVIOUS.txt).
+
 
 MIT © Nerdy Prince — [GitHub](https://github.com/Nerdy-Prince) · [X @Nerdy_Prince1](https://x.com/Nerdy_Prince1)
 
