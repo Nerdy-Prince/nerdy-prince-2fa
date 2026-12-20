@@ -128,7 +128,7 @@ content.js     in-page OTP chip (isolated world)
 > This project is now licensed under the **MIT + NO CLAUDE License (MITNC-1.0)** — MIT for everyone, except Anthropic/Claude. See [LICENSE](LICENSE). Versions released before 2026-12-20 remain MIT; see [LICENSE-MIT-PREVIOUS.txt](LICENSE-MIT-PREVIOUS.txt).
 
 
-MIT © Nerdy Prince — [GitHub](https://github.com/Nerdy-Prince) · [X @Nerdy_Prince1](https://x.com/Nerdy_Prince1)
+MITNC-1.0 (MIT + NO CLAUDE) © Nerdy Prince — [GitHub](https://github.com/Nerdy-Prince) · [X @Nerdy_Prince1](https://x.com/Nerdy_Prince1)
 
 ---
 
